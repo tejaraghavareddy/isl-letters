@@ -1,2 +1,147 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><title>ISL Letters</title><link rel="stylesheet" href="/src/style.css"/></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3eee4" />
+    <title>ISL Letters · Indian Sign Language to text</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c2320'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='28' font-weight='700' text-anchor='middle' fill='%23f2c879'%3EISL%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">ISL</div>
+          <div>
+            <h1>ISL Letters</h1>
+            <p>Indian Sign Language to text · in your browser</p>
+          </div>
+        </div>
+        <div class="status" id="statusPill" role="status" aria-live="polite">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="statusText">Camera off</span>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="card stage-card" aria-label="Camera">
+          <div class="stage" id="stage">
+            <video id="video" playsinline muted autoplay></video>
+            <canvas id="overlay" aria-hidden="true"></canvas>
+            <div class="stage-empty" id="stageEmpty">
+              <div class="cam-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.1-1.6h6.4L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" />
+                  <circle cx="12" cy="12.5" r="3.4" />
+                </svg>
+              </div>
+              <h2>Turn on your camera</h2>
+              <p>Show a hand sign. The video stays on this device.</p>
+              <button class="btn primary" id="startBtn" type="button">Start camera</button>
+            </div>
+            <div class="stage-badge" id="handsBadge" hidden>0 hands</div>
+          </div>
+          <div class="stage-bar">
+            <button class="btn ghost" id="stopBtn" type="button" hidden>Stop camera</button>
+            <p class="hint" id="cameraMsg">For best results, keep your hand in the middle of the frame.</p>
+          </div>
+        </section>
+
+        <section class="card panel-card" aria-label="Translator">
+          <div class="tabs" role="tablist" aria-label="Mode">
+            <button id="tabRead" type="button" role="tab" aria-selected="true" aria-controls="readPanel">Translate</button>
+            <button id="tabTeach" type="button" role="tab" aria-selected="false" aria-controls="teachPanel">Teach my signs</button>
+          </div>
+
+          <div id="readPanel" role="tabpanel" aria-labelledby="tabRead">
+            <div class="source-switch" role="group" aria-label="Sign set">
+              <button class="source-btn selected" id="srcStandard" type="button" aria-pressed="true">Standard ISL</button>
+              <button class="source-btn" id="srcMine" type="button" aria-pressed="false">My signs</button>
+            </div>
+            <p class="sub source-info" id="sourceInfo">Loading standard signs…</p>
+
+            <div class="notice" id="noModelNotice" hidden>
+              <span>You have not taught any signs yet. Record a few in Teach my signs first.</span>
+              <button class="btn small" id="goTeachBtn" type="button">Teach my signs</button>
+            </div>
+
+            <div class="sign-row">
+              <div class="letter-tile" id="letterTile" aria-hidden="true"><span id="currentLetter">–</span></div>
+              <div class="sign-info">
+                <p class="label">Current sign</p>
+                <p class="sign-status" id="signStatus" aria-live="polite">Show a hand sign.</p>
+                <div class="meter" aria-hidden="true"><div id="holdFill"></div></div>
+                <p class="sub" id="confidenceText">Confidence: –</p>
+              </div>
+            </div>
+
+            <div class="word-head">
+              <p class="label">Text</p>
+              <span class="sub" id="wordCount"></span>
+            </div>
+            <div class="word-box" aria-live="polite">
+              <span id="wordText" class="placeholder">Your letters will appear here…</span>
+            </div>
+            <div class="word-actions">
+              <button class="btn ghost" id="spaceBtn" type="button">Space</button>
+              <button class="btn ghost" id="clearBtn" type="button">Clear</button>
+              <button class="btn primary" id="copyBtn" type="button">Copy text</button>
+            </div>
+            <p class="hint">
+              Hold a sign still to add the letter. Lower your hand for about 2.5 seconds to add a space.
+              Your own signs come from Teach my signs and stay on this device.
+            </p>
+            <p class="hint attribution">
+              Standard signs use the open “Indian Sign Language Dataset - MediaPipe Landmarks”
+              (Kaggle, dwibonbhargabdeka), licence CC BY-SA 4.0.
+            </p>
+          </div>
+
+          <div id="teachPanel" role="tabpanel" aria-labelledby="tabTeach" hidden>
+            <p class="hint">
+              Teach your own signs here. Pick a letter, show its sign, and press Record.
+              Record 30 samples for the best result. At least 10 samples make a letter usable.
+              Use your signs in Translate with the “My signs” button.
+            </p>
+            <div class="letter-grid" id="letterGrid"></div>
+
+            <div class="teach-card">
+              <div class="teach-top">
+                <div class="mini-tile" id="teachLetter" aria-hidden="true">A</div>
+                <div class="teach-meta">
+                  <p class="label">Samples for this letter</p>
+                  <p class="teach-count" id="teachCount">0 / 30</p>
+                  <div class="meter" aria-hidden="true"><div id="teachFill"></div></div>
+                </div>
+              </div>
+              <div class="teach-actions">
+                <button class="btn primary" id="recordBtn" type="button" aria-pressed="false">Record samples</button>
+                <button class="btn ghost" id="deleteLetterBtn" type="button">Delete letter</button>
+              </div>
+              <p class="sub" id="teachMsg" aria-live="polite">Turn on the camera to record.</p>
+            </div>
+
+            <div class="train-row">
+              <div>
+                <p class="label">Model</p>
+                <p class="sub" id="modelSummary">No letters yet.</p>
+              </div>
+              <button class="btn primary" id="trainBtn" type="button">Train model</button>
+            </div>
+            <button class="link-btn" id="clearAllBtn" type="button">Delete all samples</button>
+            <p class="hint">
+              This version supports 23 still letters. H, J and Y use hand movement and are not included.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer>Your video and samples stay on this device. The app needs a web connection to load.</footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

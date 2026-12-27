@@ -1,0 +1,50 @@
+name: Add standard ISL model binary
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/add-standard-model.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  add-model:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download binary
+        run: |
+          set -e
+          mkdir -p public/standard
+          OK=0
+          for u in \
+            "https://filebin.net/islmodel/isl-standard.bin" \
+            "https://tmpfiles.org/dl/1798378821.9a796ed540c5c87f/wjA6xe3ozvAx/isl-standard.bin"; do
+            if curl -fsSL -o public/standard/isl-standard.bin "$u" 2>/dev/null; then
+              if [ "$(stat -c%s public/standard/isl-standard.bin 2>/dev/null)" = "1413900" ]; then
+                echo "Downloaded from $u"
+                OK=1
+                break
+              fi
+            fi
+          done
+          if [ "$OK" != "1" ]; then
+            echo "Download failed" >&2
+            exit 1
+          fi
+          echo "5c4a83b826c879453919071ad067e5ea22b640e945dd994d8df8af0a9d0c61e6  public/standard/isl-standard.bin" | sha256sum -c -
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/standard/isl-standard.bin
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Add public/standard/isl-standard.bin standard ISL model"
+          git push

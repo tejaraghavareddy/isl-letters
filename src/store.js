@@ -1,7 +1,7 @@
-// Saves samples in the browser with IndexedDB. Each letter has one record:
-// { letter, samples: Float32Array[] }.
+// Saves samples in the browser with IndexedDB. Each sign has one record:
+// { meaning, samples: Float32Array[] }.
 
-const DB_NAME = 'isl-letters';
+const DB_NAME = 'isl-signs';
 const STORE = 'samples';
 let dbPromise = null;
 
@@ -10,7 +10,7 @@ function openDb() {
     dbPromise = new Promise((resolve, reject) => {
       const req = indexedDB.open(DB_NAME, 1);
       req.onupgradeneeded = () => {
-        req.result.createObjectStore(STORE, { keyPath: 'letter' });
+        req.result.createObjectStore(STORE, { keyPath: 'meaning' });
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -35,15 +35,15 @@ export async function loadAllSamples() {
     const samples = (row.samples || []).map((s) =>
       s instanceof Float32Array ? s : Float32Array.from(s),
     );
-    map.set(row.letter, samples);
+    map.set(row.meaning, samples);
   }
   return map;
 }
 
-export async function saveLetter(letter, samples) {
+export async function saveSign(meaning, samples) {
   const db = await openDb();
   const tx = db.transaction(STORE, 'readwrite');
-  tx.objectStore(STORE).put({ letter, samples });
+  tx.objectStore(STORE).put({ meaning, samples });
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
@@ -51,10 +51,10 @@ export async function saveLetter(letter, samples) {
   });
 }
 
-export async function deleteLetter(letter) {
+export async function deleteSign(meaning) {
   const db = await openDb();
   const tx = db.transaction(STORE, 'readwrite');
-  tx.objectStore(STORE).delete(letter);
+  tx.objectStore(STORE).delete(meaning);
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
@@ -68,6 +68,5 @@ export async function clearAllSamples() {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
   });
 }

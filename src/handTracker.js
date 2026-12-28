@@ -20,6 +20,6 @@ export async function createHandLandmarker(baseUrl) {
     return await HandLandmarker.createFromOptions(fileset, buildOptions('GPU'));
   } catch (err) {
     console.warn('GPU delegate failed, using CPU.', err);
-    return HandLandmarker.createFromOptions(fileset, buildOptions('CPU'));
+    return await HandLandmarker.createFromOptions(fileset, buildOptions('CPU'));
   }
 }
